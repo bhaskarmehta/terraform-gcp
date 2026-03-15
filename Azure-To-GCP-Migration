@@ -1,0 +1,127 @@
+Source - 
+
+ - Physical On Premises DC
+   Physical Server
+   VM(VMWare, Hyper-V, Citrix)
+-  Private Cloud
+-  Public Cloud (Azure, AWS, GCP)
+
+Destination 
+- GCP
+
+Migration Tool - Cloud Native Tools - Azure Migrate, SMS, Migrate to Virtual Machine(M2VM)
+                 Third Party/ ISV Tools Stack - Plate spin, Zerto, Movere, Cloud Endure
+
+=====================================================================================
+
+Migration Phase
+
+Assess ----------> Migrate ------> Optimize
+
+Assessment - Analyzing what we have to migrate. Like How many VMs can be migrated, what are the dependencies for VMs.
+-------------
+Migration  - After assessment, we migrate the server.
+----------
+-> There are 6 Types or (6 R's) of Migration methodology we use
+   1. Lift and Shift - (Rehost) -> Migrate the server without making any changes from source to destination. Like Changes respect to OS or Application etc.
+   2. Replatform   - Here we do not migrate as it is. We make some modernization like changing OS or Something like that.
+   3. Re-Architecture  - Here we change the Architecture of the Application. Like creating the monolithic application into micro service. Or we can containerize the application
+   4. Re-Purchase  - Purchasing the services from the cloud instead of using legacy application
+   5. Retain  - Any resources that we can not migrate. We can analyse this on Assessment phase that which VM can not migrate
+   6. Retire - If the Services or VM will not be used in near future. Then instead of Migrating we keep in the same cloud as Retain  and then we can delete.
+
+Optimize  - After migration, we need to optimize the services to reduce the cost and  to enhance the end user experiences. 
+--------
+=============================================================================================================================
+
+Set and Enable the Required Permission on the GCP Project using this link - https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/get-started/enable-services
+--------------------------------------------------------------------------
+
+1. Authorize the CLI 
+--------------------
+gcloud auth login
+
+2. Enabling required services on the host project
+------------------------------------------------
+Name	                                      Title
+vmmigration.googleapis.com	      Migrate to Virtual Machines API
+servicemanagement.googleapis.com      Service Management API
+servicecontrol.googleapis.com	      Service Control API
+iam.googleapis.com	              Identity and Access Management (IAM) API
+cloudresourcemanager.googleapis.com   Cloud Resource Manager API
+compute.googleapis.com	              Compute Engine API
+
+
+To enable the required services:
+-----------------------------------
+1. Ensure that you have set the default project to the host project. Replace PROJECT_ID with the project ID of your host project:
+
+=> gcloud config set project PROJECT_ID
+
+2. View the list of services already enabled on the project:
+
+=> gcloud services list
+
+3. If you don't see all of the required services listed, enable them:
+
+=> gcloud services enable vmmigration.googleapis.com servicemanagement.googleapis.com servicecontrol.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com compute.googleapis.com 
+
+4. You should now be able to open the Migrate to Virtual Machines page in the Google Cloud console:
+
+=> Go to the Migrate to Virtual Machines page
+
+
+Using predefined roles
+======================
+Identity and Access Management includes two predefined roles that you can use to control access for users in your organization:
+
+Role	                          Title	                              Description
+roles/vmmigration.admin	  VM Migration Administrator	Allows users to create new Migrate to Virtual Machines sources and perform all other migration operations.
+roles/vmmigration.viewer	VM Migration Viewer	Allows users to retrieve information about Migrate to Virtual Machines in the Google Cloud console. Intended for users who are    
+                                                        performing migrations, but not setting up the system or adding new migration sources.
+
+Create An Azure Source - https://docs.cloud.google.com/migrate/virtual-machines/docs/5.0/migrate/create-an-azure-source
+======================
+1. Register Your App
+2. Create a Custom Role  => Subscription => Choose Subscription => Access Control(IAM) => Add => Custom Role(We can attach Role from JSON from Documentation) 
+3. Assign Custom Role to an App => Subscription => Choose Subscription => Access Control(IAM) => Add => Add role assignment => (Select the Role Name Created in Previous Step) => Members
+                                => Select Members => (Search the App name that was created when registering the App) => Review And Assign The Role
+4. Create an Azure Source in GCP Console
+
+1. Register Your App
+--------------------
+ I) Go to App Register in Azure.
+ ii) Register the App. - azure-gcp
+ iii) App Registration => Chose Registered Name => Manage => Certificates and Secrets => Create Secrets
+
+
+
+4. Create an Azure Source in GCP Console
+----------------------------------------
+=> Go to GCP => Migrate to Virtual Machine => Add a Source => Add Azure Source => Fill the Details 
+=> It will take 10-15 minutes to list the all VMs in the Region that we chose while filling the above details.
+
+
+==============================================================================================================
+
+Migration Process
+==================
+
+1. Onboard : Select the VMs to Migrate
+=> Here we selects the VM that we want to migrate. 
+=> Click on Add Migration => (2 Options - 1. Migrate VMs, 2. Migrate VM Disks) => It will Show Replication Status As Ready.
+=> Now we move to "Migrate VM" Tab and select the VM again => Migrate => Start Replication
+
+               => When we click on Start Replication, GCP will create a Snapshots of the VM in the Azure and then It will Copy the Snapshots to GCP.
+               => By creating Snapshots, it will not interrupt any of the VM
+
+               => By Default Replication Frequency is 2 Hours. It does the Replication in Every Two Hours. It creates the Snapshots of the(Delta Changes) Data changes only. It means it    
+                  creates Incremental Snapshots and Replicate the data in GCP.
+
+=> Once Replication Status is Active => Migrate VM => Select the VM(We can select Multiple VMs as well) => Edit Target Details(Like Setting VPC, VM size etc in GCP)
+
+=> Now Select the VM => Cut-over & Test-clone 
+
+Test-clone - Creating a Test-clone will create and start a new instance in your target project. It's recommended to choose a target project that is isolated from any production workload.
+
+Cut-Over - Cut-Over operation will shut down your source VM.
